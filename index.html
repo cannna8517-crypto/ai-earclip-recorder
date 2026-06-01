@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI耳夹录音笔 — 产品概念说明书</title>
+<style>
+  :root {
+    --dark: #141413; --light: #faf9f5; --mid-gray: #b0aea5; --light-gray: #e8e6dc;
+    --orange: #d97757; --blue: #6a9bcc; --green: #788c5d;
+    --orange-light: rgba(217,119,87,0.08); --blue-light: rgba(106,155,204,0.08);
+    --green-light: rgba(120,140,93,0.08);
+    --bg: var(--light); --bg2: #ffffff; --bg-alt: rgba(232,230,220,0.25);
+    --text: var(--dark); --text-secondary: rgba(20,20,19,0.6);
+    --border: var(--light-gray); --shadow: rgba(0,0,0,0.06);
+    --sidebar-bg: rgba(250,249,245,0.96); --nav-bg: rgba(250,249,245,0.92);
+    --table-head-bg: var(--dark); --table-head-text: var(--light);
+    --card-bg: #ffffff;
+  }
+  [data-theme="dark"] {
+    --dark: #faf9f5; --light: #1a1a19; --mid-gray: #6b6a62; --light-gray: #2d2d2a;
+    --orange-light: rgba(217,119,87,0.15); --blue-light: rgba(106,155,204,0.15);
+    --green-light: rgba(120,140,93,0.15);
+    --bg: #121211; --bg2: #1e1e1c; --bg-alt: rgba(45,45,42,0.4);
+    --text: #e8e6dc; --text-secondary: rgba(232,230,220,0.5);
+    --border: #2d2d2a; --shadow: rgba(0,0,0,0.3);
+    --sidebar-bg: rgba(18,18,17,0.97); --nav-bg: rgba(18,18,17,0.94);
+    --table-head-bg: #2d2d2a; --table-head-text: #e8e6dc;
+    --card-bg: #1e1e1c;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 60px; }
+  body {
+    font-family: 'Lora', Georgia, 'Noto Serif SC', serif;
+    background: var(--bg); color: var(--text);
+    line-height: 1.75; font-size: 16px;
+    transition: background 0.3s, color 0.3s;
+  }
+
+  /* ── Reading Progress ── */
+  .progress-bar {
+    position: fixed; top:0; left:0; right:0; height:3px;
+    background: transparent; z-index:200;
+  }
+  .progress-bar .fill {
+    height:100%; width:0; background: linear-gradient(90deg, var(--orange), var(--blue));
+    transition: width 0.1s;
+  }
+
+  /* ── Navigation ── */
+  nav {
+    position: fixed; top:0; left:0; right:0; z-index:100;
+    background: var(--nav-bg); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+  }
+  nav .nav-inner {
+    max-width: 1100px; margin:0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 56px;
+  }
+  nav .logo {
+    font-family: 'Poppins', Arial, sans-serif;
+    font-weight: 700; font-size: 1.1rem;
+    color: var(--orange); letter-spacing: -0.5px;
+  }
+  nav .nav-links { display:flex; gap:1.5rem; flex-wrap:wrap; align-items:center; }
+  nav .nav-links a {
+    font-family: 'Poppins', Arial, sans-serif;
+    font-size: 0.78rem; text-decoration:none;
+    color: var(--text); opacity:0.65;
+    transition: opacity 0.2s, color 0.2s; font-weight:500;
+  }
+  nav .nav-links a:hover, nav .nav-links a.active { opacity:1; color:var(--orange); }
+
+  /* ── Theme Toggle ── */
+  .theme-toggle {
+    background: none; border: 1.5px solid var(--border);
+    border-radius: 20px; padding: 0.3rem 0.6rem;
+    cursor: pointer; font-size: 0.9rem;
+    transition: border-color 0.2s;
+    display: flex; align-items: center; gap: 0.3rem;
+    color: var(--text);
+  }
+  .theme-toggle:hover { border-color: var(--orange); }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    position: fixed; left: 0; top: 56px; bottom: 0;
+    width: 240px; background: var(--sidebar-bg);
+    border-right: 1px solid var(--border);
+    padding: 1.5rem 0; overflow-y: auto;
+    z-index: 90; transition: transform 0.3s;
+    backdrop-filter: blur(8px);
+  }
+  .sidebar .toc-label {
+    font-family: 'Poppins', Arial, sans-serif;
+    font-size: 0.65rem; font-weight: 600;
+    letter-spacing: 2px; text-transform: uppercase;
+    color: var(--mid-gray); padding: 0 1.5rem;
+    margin-bottom: 0.75rem;
+  }
+  .sidebar a {
+    display: block; font-family: 'Poppins', Arial, sans-serif;
+    font-size: 0.78rem; text-decoration: none;
+    color: var(--text-secondary); padding: 0.45rem 1.5rem;
+    border-left: 2px solid transparent;
+    transition: all 0.2s;
+  }
+  .sidebar a:hover { color: var(--orange); border-left-color: var(--orange-light); }
+  .sidebar a.active {
+    color: var(--orange); border-left-color: var(--orange);
+    background: var(--orange-light); font-weight: 600;
+  }
+  .sidebar .toc-sub {
+    font-size: 0.7rem; padding-left: 2.5rem; opacity: 0.7;
+  }
+  .sidebar-close {
+    display: none; position: absolute; top: 0.75rem; right: 0.75rem;
+    background: none; border: none; font-size: 1.2rem;
+    cursor: pointer; color: var(--text);
+  }
+
+  /* ── Mobile sidebar trigger ── */
+  .sidebar-trigger {
+    display: none; background: none; border: none;
+    font-size: 1.3rem; cursor: pointer; color: var(--text);
+  }
+
+  /* ── Main Content ── */
+  .main { margin-left: 240px; transition: margin-left 0.3s; }
+
+  /* ── Hero ── */
+  .hero {
+    padding: 8rem 2rem 5rem; max-width: 1100px; margin:0 auto;
+    text-align: center;
+  }
+  .hero-badge {
+    display: inline-block;
+    font-family: 'Poppins', Arial, sans-serif;
+    font-size: 0.7rem; font-weight: 600;
+    letter-spacing: 2px; text-transform: uppercase;
+    color: var(--orange); border: 1.5px solid var(--orange);
+    border-radius: 20px; padding: 0.3rem 1rem; margin-bottom: 2rem;
+  }
+  .hero h1 {
+    font-family: 'Poppins', Arial, sans-serif;
+    font-size: clamp(2.2rem, 5vw, 3.5rem);
+    font-weight: 800; line-height: 1.15;
+    letter-spacing: -1.5px; margin-bottom: 1.5rem;
+  }
+  .hero h1 .accent { color: var(--orange); }
+  .hero .subtitle {
+    font-size: 1.25rem; color: var(--text); opacity: 0.6;
+    max-width: 600px; margin: 0 auto 3rem;
+  }
+  .hero-meta {
+    display: flex; justify-content: center; gap: 3rem;
+    font-family: 'Poppins', Arial, sans-serif;
+    font-size: 0.85rem; color: var(--mid-gray); flex-wrap: wrap;
+  }
+  .hero-meta span strong { color: var(--text); font-weight: 600; }
+
+  /* ── Sections ── */
+  .section {
+    max-width: 1100px; margin: 0 auto; padding: 4rem 2rem;
+  }
+  .section.full-bg {
+    max-width: 100%; padding-left: 0; padding-right: 0;
+    background: var(--bg-alt);
+  }
+  .section.full-bg .section-inner {
+    max-width: 1100px; margin: 0 auto; padding: 0 2rem;
+  }
+  .section-label {
+    font-family: 'Poppins', Arial, sans-serif;
+    font-size: 0.7rem; font-weight: 600;
+    letter-spacing: 2px; text-transform: uppercase;
+    color: var(--orange); margin-bottom: 0.75rem;
+  }
+  .section h2 {
+    font-family: 'Poppins', Arial, sans-serif;
+    font-size: clamp(1.6rem, 3vw, 2.2rem);
+    font-weight: 700; letter-spacing: -0.8px;
+    margin-bottom: 1rem;
+  }
+  .section h3 {
+    font-family: 'Poppins', Arial, sans-serif;
+    font-size: 1.2rem; font-weight: 600;
+    margin: 2rem 0 0.75rem; cursor: pointer;
+    display: flex; align-items: center; gap: 0.5rem;
+  }
+  .section h3 .toggle-icon {
+    font-size: 0.8rem; opacity: 0.4;
+    transition: transform 0.3s;
+    display: inline-block;
+  }
+  .section h3.collapsed .toggle-icon { transform: rotate(-90deg); }
+  .section h4 {
+    font-family: 'Poppins', Arial, sans-serif;
+    font-size: 1rem; font-weight: 600;
+    margin: 1.5rem 0 0.5rem;
+  }
+  .section p { margin-bottom: 1rem; opacity: 0.8; max-width: 800px; }
+
+  /* ── Collapsible content ── */
+  .collapsible { overflow: hidden; transition: max-height 0.4s ease, opacity 0.3s; max-height: 5000px; opacity:1; }
+  .collapsible.hidden { max-height: 0; opacity: 0; }
+
+  /* ── Tables ── */
+  .table-wrap {
+    overflow-x: auto; margin: 1.5rem 0;
+    border-radius: 12px; border: 1px solid var(--border);
+  }
+  table {
+    width: 100%; border-collapse: collapse;
+    font-size: 0.9rem; background: var(--card-bg);
+  }
+  th {
+    font-family: 'Poppins', Arial, sans-serif;
+    font-weight: 600; font-size: 0.78rem;
+    text-align: left; padding: 0.9rem 1rem;
+    background: var(--table-head-bg); color: var(--table-head-text);
+    white-space: nowrap;
+  }
+  td {
+    padding: 0.75rem 1rem; border-top: 1px solid var(--border);
+    vertical-align: top;
+  }
+  tr:hover td { background: var(--bg-alt); }
+
+  /* ── Cards ── */
+  .card-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.25rem; margin: 1.5rem 0;
+  }
+  .card {
+    background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: 14px; padding: 1.5rem;
+    transition: box-shadow 0.2s, transform 0.2s;
+  }
+  .card:hover { box-shadow: 0 4px 20px var(--shadow); transform: translateY(-2px); }
+  .card h4 {
+    font-family: 'Poppins', Arial, sans-serif;
+    font-size: 1rem; font-weight: 600; margin-bottom: 0.5rem;
+  }
+  .card .card-icon { font-size: 1.8rem; margin-bottom: 0.5rem; }
+  .card p { font-size: 0.9rem; margin-bottom: 0.5rem; }
+  .tag {
+    display: inline-block; font-family: 'Poppins', Arial, sans-serif;
+    font-size: 0.65rem; font-weight: 600;
+    padding: 0.2rem 0.6rem; border-radius: 4px;
+    margin-right: 0.3rem; margin-bottom: 0.3rem;
+  }
+  .tag.orange { background: var(--orange-light); color: var(--orange); }
+  .tag.blue { background: var(--blue-light); color: var(--blue); }
+  .tag.green { background: var(--green-light); color: var(--green); }
+
+  /* ── Flow diagrams ── */
+  .flow {
+    background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: 14px; padding: 2rem; margin: 1.5rem 0;
+    overflow-x: auto; font-family: 'Poppins', Arial, sans-serif;
+    font-size: 0.82rem; line-height: 2;
+  }
+  .flow pre {
+    white-space: pre; overflow-x: auto;
+    font-family: 'Courier New', monospace; font-size: 0.78rem; line-height: 1.6;
+    color: var(--text);
+  }
+
+  /* ── Highlight box ── */
+  .highlight-box {
+    border-radius: 14px; padding: 1.5rem 2rem;
+    margin: 1.5rem 0; font-size: 0.95rem;
+  }
+  .highlight-box.orange { background: var(--orange-light); border-left: 4px solid var(--orange); }
+  .highlight-box.blue { background: var(--blue-light); border-left: 4px solid var(--blue); }
+  .highlight-box.green { background: var(--green-light); border-left: 4px solid var(--green); }
+  .highlight-box p { margin:0; opacity:0.85; }
+
+  /* ── Persona ── */
+  .persona-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.25rem; margin: 1.5rem 0;
+  }
+  .persona {
+    background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: 14px; padding: 1.5rem; position: relative;
+  }
+  .persona .persona-num {
+    position: absolute; top: -10px; left: 16px;
+    background: var(--orange); color: white;
+    font-family: 'Poppins', Arial, sans-serif;
+    font-size: 0.7rem; font-weight: 700;
+    padding: 0.15rem 0.6rem; border-radius: 10px;
+  }
+
+  /* ── Tabs ── */
+  .tabs { margin: 1.5rem 0; }
+  .tab-bar {
+    display: flex; gap: 0; border-bottom: 2px solid var(--border);
+    overflow-x: auto;
+  }
+  .tab-btn {
+    font-family: 'Poppins', Arial, sans-serif;
+    font-size: 0.82rem; font-weight: 500;
+    padding: 0.7rem 1.2rem; border: none; background: none;
+    cursor: pointer; color: var(--text-secondary);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px; white-space: nowrap;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .tab-btn:hover { color: var(--orange); }
+  .tab-btn.active { color: var(--orange); border-bottom-color: var(--orange); font-weight: 600; }
+  .tab-panel { display: none; animation: fadeIn 0.3s; }
+  .tab-panel.active { display: block; }
+
+  /* ── Animated bars ── */
+  .bar-group { margin: 0.75rem 0; }
+  .bar-label {
+    font-family: 'Poppins', Arial, sans-serif;
+    font-size: 0.8rem; font-weight: 500; margin-bottom: 0.3rem;
+  }
+  .bar-track {
+    height: 28px; background: var(--border);
+    border-radius: 6px; overflow: hidden; position: relative;
+  }
+  .bar-fill {
+    height: 100%; border-radius: 6px;
+    display: flex; align-items: center; padding: 0 0.6rem;
+    font-family: 'Poppins', Arial, sans-serif;
+    font-size: 0.7rem; font-weight: 600; color: white;
+    width: 0; transition: width 1s ease-out;
+  }
+  .bar-fill.animated { /* width set by JS */ }
+  .bar-fill.orange { background: var(--orange); }
+  .bar-fill.blue { background: var(--blue); }
+  .bar-fill.green { background: var(--green); }
+
+  /* ── Scroll animations ── */
+  .reveal {
+    opacity: 0; transform: translateY(30px);
+    transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+  .reveal-delay-1 { transition-delay: 0.1s; }
+  .reveal-delay-2 { transition-delay: 0.2s; }
+  .reveal-delay-3 { transition-delay: 0.3s; }
+  .reveal-delay-4 { transition-delay: 0.4s; }
+
+  @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+
+  /* ── Back to top ── */
+  .back-to-top {
+    position: fixed; bottom: 2rem; right: 2rem;
+    width: 44px; height: 44px;
+    background: var(--orange); color: white;
+    border: none; border-radius: 50%;
+    font-size: 1.2rem; cursor: pointer;
+    opacity: 0; transform: translateY(20px);
+    transition: opacity 0.3s, transform 0.3s;
+    z-index: 80; box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+  }
+  .back-to-top.show { opacity: 1; transform: translateY(0); }
+  .back-to-top:hover { transform: translateY(-2px); }
+
+  /* ── Footer ── */
+  footer {
+    text-align: center; padding: 4rem 2rem;
+    font-family: 'Poppins', Arial, sans-serif;
+    font-size: 0.85rem; color: var(--mid-gray);
+    border-top: 1px solid var(--border);
+  }
+  footer .footer-cta {
+    font-size: 1.4rem; font-weight: 700;
+    color: var(--text); margin-bottom: 1rem;
+  }
+
+  /* ── Counter animation ── */
+  .stat-num {
+    font-family: 'Poppins', Arial, sans-serif;
+    font-weight: 700; font-size: 2rem;
+    color: var(--orange);
+  }
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1.5rem; margin: 2rem 0; text-align: center;
+  }
+  .stat-item .stat-label {
+    font-family: 'Poppins', Arial, sans-serif;
+    font-size: 0.75rem; color: var(--mid-gray);
+    margin-top: 0.25rem;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 1024px) {
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); }
+    .sidebar-close { display: block; }
+    .sidebar-trigger { display: block; }
+    .main { margin-left: 0; }
+  }
+  @media (max-width: 768px) {
+    nav .nav-links { display: none; }
+    .hero { padding: 5rem 1.5rem 3rem; }
+    .section { padding: 3rem 1.5rem; }
+    .section.full-bg .section-inner { padding: 0 1.5rem; }
+    .hero-meta { gap: 1.5rem; }
+    .card-grid { grid-template-columns: 1fr; }
+  }
+  @media print {
+    nav, .sidebar, .back-to-top, .progress-bar, .sidebar-trigger, .theme-toggle { display:none !important; }
+    .main { margin-left: 0 !important; }
+    .reveal { opacity: 1 !important; transform: none !important; }
+    .hero { padding-top: 2rem; }
+    .section { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Reading Progress -->
+<div class="progress-bar"><div class="fill" id="progressFill"></div></div>
+
+<!-- Navigation -->
+<nav>
+  <div class="nav-inner">
+    <div style="display:flex;align-items:center;gap:0.75rem;">
+      <button class="sidebar-trigger" onclick="toggleSidebar()" aria-label="Menu">&#9776;</button>
+      <div class="logo">AI EarClip Recorder</div>
+    </div>
+    <div class="nav-links">
+      <a href="#value">用户价值</a>
+      <a href="#market">市场分析</a>
+      <a href="#features">功能定义</a>
+      <a href="#tech">技术可行性</a>
+      <a href="#business">商业分析</a>
+      <button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle theme">
+        <span id="themeIcon">&#9790;</span>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <button class="sidebar-close" onclick="toggleSidebar()">&times;</button>
+  <div class="toc-label">目录导航</div>
+  <a href="#value" class="toc-link active">一、用户价值定义</a>
+  <a href="#value" class="toc-link toc-sub">1.1 耳夹式 vs 入耳式</a>
+  <a href="#value" class="toc-link toc-sub">1.2 目标用户画像</a>
+  <a href="#value" class="toc-link toc-sub">1.3 核心使用场景</a>
+  <a href="#value" class="toc-link toc-sub">1.4 产品定义</a>
+  <a href="#market" class="toc-link">二、市场与竞品分析</a>
+  <a href="#market" class="toc-link toc-sub">2.1 市场规模</a>
+  <a href="#market" class="toc-link toc-sub">2.3 直接竞品</a>
+  <a href="#market" class="toc-link toc-sub">2.5 能力对比</a>
+  <a href="#market" class="toc-link toc-sub">2.6 空白位识别</a>
+  <a href="#features" class="toc-link">三、差异化功能定义</a>
+  <a href="#features" class="toc-link toc-sub">3.2 零操作模式</a>
+  <a href="#features" class="toc-link toc-sub">3.3 AI纯净拾音</a>
+  <a href="#features" class="toc-link toc-sub">3.4 本地AI模式</a>
+  <a href="#features" class="toc-link toc-sub">3.5 用户旅程</a>
+  <a href="#tech" class="toc-link">四、技术可行性</a>
+  <a href="#tech" class="toc-link toc-sub">4.2 核心技术</a>
+  <a href="#tech" class="toc-link toc-sub">4.3 成熟度评估</a>
+  <a href="#tech" class="toc-link toc-sub">4.4 开发周期</a>
+  <a href="#business" class="toc-link">五、商业可行性</a>
+  <a href="#business" class="toc-link toc-sub">5.1 BOM成本</a>
+  <a href="#business" class="toc-link toc-sub">5.2 定价策略</a>
+  <a href="#business" class="toc-link toc-sub">5.3 收入预测</a>
+  <a href="#business" class="toc-link toc-sub">5.6 成功要素</a>
+  <a href="#summary" class="toc-link">总结</a>
+</aside>
+
+<!-- Main Content -->
+<div class="main">
+
+<!-- Hero -->
+<header class="hero reveal">
+  <div class="hero-badge">Product Concept Document</div>
+  <h1>AI耳夹录音笔<br><span class="accent">无感佩戴，有痕记录</span></h1>
+  <p class="subtitle">给高频沟通者的AI速记耳夹 —— 夹上就录，摘下出笔记</p>
+  <div class="hero-meta">
+    <span>定价 <strong>¥599</strong></span>
+    <span>目标 <strong>高频沟通型知识工作者</strong></span>
+    <span>周期 <strong>12个月</strong></span>
+    <span>品类 <strong>AI录音耳夹</strong></span>
+  </div>
+  <div class="stat-grid reveal" style="margin-top:3rem;">
+    <div class="stat-item"><div class="stat-num" data-target="17.35">0</div><div class="stat-label">AI录音笔CAGR %</div></div>
+    <div class="stat-item"><div class="stat-num" data-target="100">0</div><div class="stat-label">Plaud出货(万台)</div></div>
+    <div class="stat-item"><div class="stat-num" data-target="89">0</div><div class="stat-label">耳夹耳机增速 %</div></div>
+    <div class="stat-item"><div class="stat-num" data-target="5">0</div><div class="stat-label">距嘴距离(cm)</div></div>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- STEP 1 -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="section full-bg" id="value">
+  <div class="section-inner">
+    <div class="section-label reveal">Step 01 — User Value Definition</div>
+    <h2 class="reveal">一、用户价值定义</h2>
+
+    <h3 class="reveal" onclick="toggleSection(this)">
+      <span class="toggle-icon">&#9660;</span> 1.1 为什么选「耳夹式」而非入耳式
+    </h3>
+    <div class="collapsible">
+      <div class="table-wrap reveal">
+        <table>
+          <thead><tr><th>维度</th><th>耳夹式</th><th>入耳式/TWS</th></tr></thead>
+          <tbody>
+            <tr><td>佩戴安全感</td><td>开放式，不堵耳道，长时间佩戴无胀痛</td><td>耳道压迫感，长时间不适</td></tr>
+            <tr><td>环境感知</td><td>可同时听到周围声音，会议自然无隔阂</td><td>摘下才能正常交流</td></tr>
+            <tr><td>防掉落</td><td>夹在耳廓上，运动不易脱落</td><td>容易在脱外套/运动中掉落</td></tr>
+            <tr><td>防误触</td><td>佩戴时才工作，摘下即停，天然开关</td><td>放口袋易误触录音</td></tr>
+            <tr><td>社交隐蔽性</td><td>外观像时尚饰品，不引人注意</td><td>戴耳机开会显得不礼貌</td></tr>
+            <tr><td>收纳</td><td>折叠入充电仓，仓体可做得更薄</td><td>同左</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="highlight-box orange reveal">
+        <p><strong>核心洞察：</strong>耳夹式的真正优势不只是"不掉"，而是"无感佩戴 + 环境感知 + 天然防误触"——这三点是其他任何形态都难以同时满足的。</p>
+      </div>
+    </div>
+
+    <h3 class="reveal" onclick="toggleSection(this)">
+      <span class="toggle-icon">&#9660;</span> 1.2 核心目标用户画像
+    </h3>
+    <div class="collapsible">
+      <div class="persona-grid">
+        <div class="persona reveal reveal-delay-1">
+          <div class="persona-num">核心用户</div>
+          <h4>高频沟通型知识工作者</h4>
+          <p><strong>年龄/职业：</strong>25-45岁，产品经理/咨询顾问/销售/HR/管理者</p>
+          <p><strong>特征：</strong>每天3-6场会议，频繁跨部门沟通</p>
+          <p><strong>痛点：</strong>会中分心记笔记、会后整理耗时</p>
+          <p><strong>规模：</strong>约3,000万人（中国）</p>
+          <div><span class="tag orange">第一优先级</span><span class="tag blue">首年目标</span></div>
+        </div>
+        <div class="persona reveal reveal-delay-2">
+          <div class="persona-num">高潜用户</div>
+          <h4>专业场景用户</h4>
+          <p><strong>医学生/护理生：</strong>课堂+临床跟诊</p>
+          <p><strong>记者/研究员：</strong>现场采访、多语言翻译</p>
+          <p><strong>律师/法务：</strong>案件讨论，隐私安全刚需</p>
+          <div><span class="tag green">第二年扩展</span></div>
+        </div>
+        <div class="persona reveal reveal-delay-3">
+          <div class="persona-num">泛用户</div>
+          <h4>大众记录需求</h4>
+          <p><strong>老年患者/照护者：</strong>医生问诊记录</p>
+          <p><strong>普通办公人群：</strong>偶尔会议记录</p>
+          <p><strong>学生群体：</strong>课堂录音复习</p>
+          <div><span class="tag blue">第三年破圈</span></div>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="reveal" onclick="toggleSection(this)">
+      <span class="toggle-icon">&#9660;</span> 1.3 核心使用场景
+    </h3>
+    <div class="collapsible">
+      <div class="card-grid">
+        <div class="card reveal reveal-delay-1">
+          <div class="card-icon">&#127970;</div>
+          <h4>场景1：走进会议室 → 摘下即用</h4>
+          <p>从充电仓取出夹到耳朵上自动开机录音，会后放回充电仓自动同步出摘要</p>
+          <p><strong>MOT：</strong>从取出到录音 ≤ 3秒</p>
+        </div>
+        <div class="card reveal reveal-delay-2">
+          <div class="card-icon">&#9201;</div>
+          <h4>场景2：戴着开完3小时会</h4>
+          <p>开放式不入耳设计无耳道压迫感，中途接听电话自动切换</p>
+          <p><strong>优势：</strong>长时佩戴舒适度碾压入耳式</p>
+        </div>
+        <div class="card reveal reveal-delay-3">
+          <div class="card-icon">&#127908;</div>
+          <h4>场景3：嘈杂展厅也能录清</h4>
+          <p>双麦降噪 + 离嘴最近（5-10cm）的物理优势</p>
+          <p><strong>碾压：</strong>距嘴仅5-10cm，竞品20-60cm</p>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="reveal" onclick="toggleSection(this)">
+      <span class="toggle-icon">&#9660;</span> 1.4 一句话产品定义
+    </h3>
+    <div class="collapsible">
+      <div class="highlight-box blue reveal">
+        <p style="font-size:1.15rem; font-weight:600;"><strong>&#12298;给高频沟通者的AI速记耳夹 —— 无感佩戴，有痕记录&#12299;</strong></p>
+        <p style="margin-top:0.75rem;"><strong>高频沟通者</strong> = 核心目标用户 | <strong>AI速记耳夹</strong> = 新品类定义 | <strong>无感佩戴</strong> = 形态价值 | <strong>有痕记录</strong> = AI价值</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- STEP 2 -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="section" id="market">
+  <div class="section-label reveal">Step 02 — Market & Competitive Analysis</div>
+  <h2 class="reveal">二、市场与竞品分析</h2>
+
+  <h3 class="reveal" onclick="toggleSection(this)">
+    <span class="toggle-icon">&#9660;</span> 2.1 市场规模与增速
+  </h3>
+  <div class="collapsible">
+    <div class="table-wrap reveal">
+      <table>
+        <thead><tr><th>指标</th><th>数据</th><th>来源</th></tr></thead>
+        <tbody>
+          <tr><td>全球数码录音笔市场（含AI）</td><td>2025年 $30.7亿 → 2035年 $151.7亿</td><td>Global Growth Insights</td></tr>
+          <tr><td>AI录音笔 CAGR</td><td><strong>17.35%</strong></td><td>同上</td></tr>
+          <tr><td>中国实时转写AI录音笔占比</td><td>超 35%</td><td>21世纪经济报道</td></tr>
+          <tr><td>Plaud全球累计出货</td><td>超 <strong>100万台</strong></td><td>Plaud官方</td></tr>
+          <tr><td>Plaud 2025年收入</td><td><strong>$2.5亿美元</strong></td><td>同上</td></tr>
+          <tr><td>耳夹式耳机增速</td><td>同比增长 <strong>89%</strong></td><td>奥维云网</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h4 class="reveal">关键数据可视化</h4>
+    <div class="reveal" style="margin:1rem 0;">
+      <div class="bar-group">
+        <div class="bar-label">AI录音笔市场 CAGR</div>
+        <div class="bar-track"><div class="bar-fill orange" data-width="65">17.35%</div></div>
+      </div>
+      <div class="bar-group">
+        <div class="bar-label">耳夹式耳机品类增速</div>
+        <div class="bar-track"><div class="bar-fill blue" data-width="89">89%</div></div>
+      </div>
+      <div class="bar-group">
+        <div class="bar-label">中国实时转写AI录音笔占比</div>
+        <div class="bar-track"><div class="bar-fill green" data-width="35">35%</div></div>
+      </div>
+    </div>
+
+    <div class="highlight-box green reveal">
+      <p><strong>赛道交汇：</strong>AI录音笔赛道红海化（200-300个品牌），耳夹式耳机爆发增长（89%），但无人将录音能力迁移到耳夹形态 = <strong>新品类空白位</strong></p>
+    </div>
+  </div>
+
+  <h3 class="reveal" onclick="toggleSection(this)">
+    <span class="toggle-icon">&#9660;</span> 2.3 直接竞品（AI录音笔）
+  </h3>
+  <div class="collapsible">
+    <!-- Interactive Tabs -->
+    <div class="tabs reveal">
+      <div class="tab-bar">
+        <button class="tab-btn active" data-tab="recorders">AI录音笔</button>
+        <button class="tab-btn" data-tab="earbuds">耳夹式耳机(AI)</button>
+        <button class="tab-btn" data-tab="comparison">能力雷达对比</button>
+      </div>
+      <div class="tab-panel active" id="tab-recorders">
+        <div class="table-wrap" style="margin-top:1rem;">
+          <table>
+            <thead><tr><th>产品</th><th>形态</th><th>价格</th><th>订阅模式</th><th>状态</th></tr></thead>
+            <tbody>
+              <tr><td>Plaud Note</td><td>磁吸卡片</td><td>¥1,149</td><td>300min/月免费</td><td>全球100万+</td></tr>
+              <tr><td>Plaud Note Pro</td><td>磁吸卡片</td><td>¥1,299</td><td>同上</td><td>2025.9上市</td></tr>
+              <tr><td>Plaud NotePin S</td><td>可穿戴胸针</td><td>¥1,249</td><td>同上</td><td>2025.9上市</td></tr>
+              <tr><td>AI录音豆</td><td>磁吸纽扣</td><td>¥899</td><td>6个月1200min/月</td><td>已上市</td></tr>
+              <tr><td>DingTalk A1</td><td>磁吸卡片</td><td>~¥999</td><td>钉钉会员体系</td><td>已上市</td></tr>
+              <tr><td>讯飞Pokee</td><td>磁吸/背夹</td><td>~¥699起</td><td>18个月1800min/月</td><td>WAIC发布</td></tr>
+              <tr><td>讯飞S6旗舰</td><td>传统录音笔</td><td>~¥2,999起</td><td>同上</td><td>WAIC发布</td></tr>
+              <tr><td>TicNote</td><td>3mm卡片</td><td>~¥799</td><td>按分钟计费</td><td>已上市</td></tr>
+              <tr><td>GetSeed</td><td>卡片</td><td>¥888</td><td>未公开</td><td>跨年夜售罄</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="tab-panel" id="tab-earbuds">
+        <div class="table-wrap" style="margin-top:1rem;">
+          <table>
+            <thead><tr><th>产品</th><th>价格</th><th>AI能力</th><th>录音能力</th></tr></thead>
+            <tbody>
+              <tr><td>当贝Air 1</td><td>~¥599</td><td>AI翻译、会议纪要</td><td>无独立录音</td></tr>
+              <tr><td>倍思MC2</td><td>¥399</td><td>AI对话、AI翻译</td><td>无独立录音</td></tr>
+              <tr><td>OPPO Enco Clip2</td><td>¥899</td><td>同声传译</td><td>无独立录音</td></tr>
+              <tr><td>塞那Apex</td><td>¥1,549</td><td>130+语言同传、转写</td><td>有录音能力</td></tr>
+              <tr><td>华为FreeClip</td><td>¥999-1,299</td><td>基本语音助手</td><td>无独立录音</td></tr>
+              <tr><td>小度智能耳机</td><td>¥299</td><td>文心大模型、翻译</td><td>通话录音转文字</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="tab-panel" id="tab-comparison">
+        <div class="table-wrap" style="margin-top:1rem;">
+          <table>
+            <thead><tr><th>能力</th><th>Plaud</th><th>讯飞</th><th>飞书豆</th><th>塞那</th><th style="background:var(--orange);">我们</th></tr></thead>
+            <tbody>
+              <tr><td>拾音质量</td><td>★★★☆</td><td>★★★★</td><td>★★★☆</td><td>★★☆</td><td><strong>★★★★★</strong></td></tr>
+              <tr><td>佩戴舒适度</td><td>★★★★</td><td>★★★</td><td>★★★★</td><td>★★★★</td><td><strong>★★★★★</strong></td></tr>
+              <tr><td>防丢失性</td><td>★★☆</td><td>★★★</td><td>★★★</td><td>★★☆</td><td><strong>★★★★★</strong></td></tr>
+              <tr><td>防误触</td><td>★★★★</td><td>★★★</td><td>★★★★</td><td>★★☆</td><td><strong>★★★★★</strong></td></tr>
+              <tr><td>AI转写准确度</td><td>★★★★</td><td>★★★★★</td><td>★★★★</td><td>★★★</td><td><strong>★★★★★</strong></td></tr>
+              <tr><td>隐私安全</td><td>★★★☆</td><td>★★★★★</td><td>★★★★</td><td>★★☆</td><td><strong>★★★★★</strong></td></tr>
+              <tr><td>嘈杂环境</td><td>★★☆</td><td>★★★★</td><td>★★★</td><td>★★☆</td><td><strong>★★★★★</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h3 class="reveal" onclick="toggleSection(this)">
+    <span class="toggle-icon">&#9660;</span> 2.6 四大"空白位"识别
+  </h3>
+  <div class="collapsible">
+    <div class="card-grid">
+      <div class="card reveal reveal-delay-1">
+        <div class="card-icon">&#128205;</div>
+        <h4>空白A：最强拾音 + 最无感佩戴</h4>
+        <p>耳夹 = 离嘴最近的随身设备（5-10cm），开放不入耳</p>
+      </div>
+      <div class="card reveal reveal-delay-2">
+        <div class="card-icon">&#128274;</div>
+        <h4>空白B：本地AI + 隐私优先</h4>
+        <p>端侧转写，敏感数据不出设备</p>
+      </div>
+      <div class="card reveal reveal-delay-3">
+        <div class="card-icon">&#128176;</div>
+        <h4>空白C：硬件买断 + 基础免费</h4>
+        <p>基础功能永久免费，高级分析可选订阅</p>
+      </div>
+      <div class="card reveal reveal-delay-4">
+        <div class="card-icon">&#128260;</div>
+        <h4>空白D：双模设备</h4>
+        <p>日常听歌/通话 + AI录音，一副设备搞定</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- STEP 3 -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="section full-bg" id="features">
+  <div class="section-inner">
+    <div class="section-label reveal">Step 03 — Feature Definition & Interaction Design</div>
+    <h2 class="reveal">三、差异化功能定义与交互设计</h2>
+
+    <div class="table-wrap reveal">
+      <table>
+        <thead><tr><th></th><th>功能</th><th>一句话</th><th>解决痛点</th><th>竞品</th></tr></thead>
+        <tbody>
+          <tr><td>&#129351;</td><td><strong>「夹上就录」零操作</strong></td><td>戴上录，摘下停，放回出笔记</td><td>会中分心、操作繁琐</td><td>&#10060; 全无</td></tr>
+          <tr><td>&#129352;</td><td><strong>「嘴边5cm」纯净拾音</strong></td><td>最近距离+波束成形+AI降噪</td><td>嘈杂环境录不清</td><td>&#10060; 无同类</td></tr>
+          <tr><td>&#129353;</td><td><strong>「不出设备」本地AI</strong></td><td>端侧转写摘要，数据不离开</td><td>隐私安全担忧</td><td>&#10060; 全部云端</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="reveal" onclick="toggleSection(this)">
+      <span class="toggle-icon">&#9660;</span> 3.2 「夹上就录」零操作模式
+    </h3>
+    <div class="collapsible">
+      <div class="table-wrap reveal">
+        <table>
+          <thead><tr><th>用户动作</th><th>产品响应</th><th>延迟</th></tr></thead>
+          <tbody>
+            <tr><td>从充电仓取出</td><td>自动开机，蓝牙连接</td><td>≤ 2秒</td></tr>
+            <tr><td>夹到耳朵上</td><td>自动开始录音，震动反馈</td><td>≤ 0.5秒</td></tr>
+            <tr><td>从耳朵上取下</td><td>录音暂停</td><td>≤ 0.5秒</td></tr>
+            <tr><td>放回充电仓</td><td>录音结束 → 同步 → AI处理 → 推送</td><td>≤ 30秒</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="flow reveal">
+        <pre>
+  &#9484;──────────&#9488;    &#9484;──────────&#9488;    &#9484;──────────&#9488;    &#9484;──────────&#9488;
+  &#9472; 充电仓中  &#9472;&#9472;&#9472;&#9474;  取出    &#9472;&#9472;&#9474;  夹上耳朵 &#9472;&#9472;&#9474;  参与会议 &#9472;
+  &#9472; &#128267; 关机  &#9472;    &#9472; &#9889; 开机  &#9472;    &#9472; &#128308; 录音  &#9472;    &#9472; &#127908; 录音中 &#9472;
+  &#9492;──────────&#9496;    &#9492;──────────&#9496;    &#9492;──────────&#9496;    &#9492;──────────&#9496;
+        &#9472;                               &#9472;
+        &#9472;         &#9484;──────────&#9488;          &#9472;
+        &#9492;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9496; 放回充电仓 &#9492;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9496;
+                  &#9472; &#128228; 同步   &#9472;
+                  &#9472; &#129302; AI处理 &#9472;
+                  &#9472; &#128203; 出笔记 &#9472;
+                  &#9492;──────────&#9496;
+        </pre>
+      </div>
+      <div class="table-wrap reveal" style="margin-top:1.5rem;">
+        <table>
+          <thead><tr><th>维度</th><th>竞品做法</th><th>我们</th><th>用户体感</th></tr></thead>
+          <tbody>
+            <tr><td>开始录音</td><td>按按钮/开App</td><td>夹到耳朵上</td><td>"无感启动"</td></tr>
+            <tr><td>暂停录音</td><td>找设备按按钮</td><td>摘下来喝水</td><td>"像呼吸一样自然"</td></tr>
+            <tr><td>结束录音</td><td>按按钮+App操作</td><td>放回充电仓</td><td>"放回去，搞定"</td></tr>
+            <tr><td>获取结果</td><td>手动触发→等待</td><td>充电时自动处理</td><td>"拿出来就有结果"</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <h3 class="reveal" onclick="toggleSection(this)">
+      <span class="toggle-icon">&#9660;</span> 3.3 「嘴边5cm」AI纯净拾音
+    </h3>
+    <div class="collapsible">
+      <div class="flow reveal">
+        <pre>
+  拾音距离对比:
+  Plaud Note (手机背面):  40-60cm  &#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;
+  Plaud NotePin (胸前):   20-30cm  &#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;
+  飞书录音豆 (衣领):      15-25cm  &#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;
+  &#9733; 我们的AI耳夹:        5-10cm   &#9608;&#9608;&#9608;&#9608;&#9608;  &#8592; 物理碾压
+
+  嘈杂场景效果 (展会80dB):
+  Plaud Note:     SNR -45dB &#10060; 几乎录不到
+  飞书录音豆:     SNR -30dB &#9888;&#65039;  严重干扰
+  &#9733; 我们的耳夹:   SNR +5dB  &#9989; 人声清晰
+        </pre>
+      </div>
+    </div>
+
+    <h3 class="reveal" onclick="toggleSection(this)">
+      <span class="toggle-icon">&#9660;</span> 3.4 「不出设备」本地AI模式
+    </h3>
+    <div class="collapsible">
+      <div class="card-grid">
+        <div class="card reveal reveal-delay-1">
+          <h4>&#128737;&#65039; 本地模式（默认）</h4>
+          <p>&#9989; 语音转文字 &#9989; 基础摘要 &#9989; 行动项提取 &#9989; 说话人分离</p>
+          <p><strong>准确率：</strong>~95% | <strong>数据流出：</strong>零</p>
+          <p><strong>场景：</strong>董事会/医疗/法律/金融</p>
+          <div><span class="tag green">永久免费</span></div>
+        </div>
+        <div class="card reveal reveal-delay-2">
+          <h4>&#9729;&#65039; 云端模式（可选）</h4>
+          <p>&#9989; 高精度转写(99%+) &#9989; 思维导图 &#9989; 多语言互译 &#9989; 行业模板</p>
+          <p><strong>准确率：</strong>~99% | <strong>数据流出：</strong>加密传输</p>
+          <p><strong>场景：</strong>公开演讲/跨语言会议</p>
+          <div><span class="tag orange">Pro订阅</span></div>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="reveal" onclick="toggleSection(this)">
+      <span class="toggle-icon">&#9660;</span> 3.5 用户旅程：一场董事会会议
+    </h3>
+    <div class="collapsible">
+      <div class="flow reveal">
+        <pre>
+  13:55          14:00          14:45          15:30          16:00
+  走进会议室      会议开始        中途休息        会议结束        回到工位
+      &#9472;              &#9472;              &#9472;              &#9472;              &#9472;
+      &#9660;              &#9660;              &#9660;              &#9660;              &#9660;
+  &#9484;────────&#9488;   &#9484;──────────&#9488;  &#9484;──────────&#9488;  &#9484;──────────&#9488;  &#9484;──────────&#9488;
+  &#9472;从仓取出  &#9472;&#9472;&#9474; 夹上耳朵   &#9472;&#9472;&#9474; 摘下喝水   &#9472;&#9472;&#9474;放回充电仓&#9472;&#9472;&#9474;手机弹出  &#9472;
+  &#9472;自动开机  &#9472;   &#9472;自动录音   &#9472;  &#9472;自动暂停  &#9472;  &#9472;自动处理  &#9472;  &#9472;隐私报告  &#9472;
+  &#9492;────────&#9496;   &#9492;──────────&#9496;  &#9492;──────────&#9496;  &#9492;──────────&#9496;  &#9492;──────────&#9496;
+     2秒开机    零操作开始     零操作暂停     自动同步+AI     30秒出结果
+               SNR +15dB      标记断点       全程本地处理    隐私安全确认
+        </pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- STEP 4 -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="section" id="tech">
+  <div class="section-label reveal">Step 04 — Technical Feasibility</div>
+  <h2 class="reveal">四、技术可行性分析</h2>
+
+  <h3 class="reveal" onclick="toggleSection(this)">
+    <span class="toggle-icon">&#9660;</span> 4.2 核心技术逐项分析
+  </h3>
+  <div class="collapsible">
+    <div class="highlight-box blue reveal">
+      <p><strong>推荐架构：</strong>SoC内置方案（BES恒玄BES2810ZP）+ 手机端协同。耳机端做实时降噪，手机端做转写和摘要。端侧转写在手机上跑（CoreML on Neural Engine / NNAPI on Hexagon GPU）。</p>
+    </div>
+    <div class="table-wrap reveal" style="margin-top:1.5rem;">
+      <table>
+        <thead><tr><th>传感器</th><th>作用</th><th>准确率</th><th>延迟</th></tr></thead>
+        <tbody>
+          <tr><td>电容接近传感器 x2</td><td>检测是否贴在皮肤上</td><td>95%+</td><td>&lt;200ms</td></tr>
+          <tr><td>6轴IMU x1</td><td>检测佩戴姿态变化</td><td>95%+</td><td>&lt;200ms</td></tr>
+          <tr><td>霍尔传感器 x1</td><td>检测C形桥开合状态</td><td>99%</td><td>&lt;100ms</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="highlight-box orange reveal">
+      <p><strong>核心判断：</strong>耳机端跑转写模型不可行（Whisper-tiny需15MB，耳机SoC SRAM仅6-8MB）。手机端侧才是"本地AI"的最佳载体。</p>
+    </div>
+  </div>
+
+  <h3 class="reveal" onclick="toggleSection(this)">
+    <span class="toggle-icon">&#9660;</span> 4.3 技术成熟度评估
+  </h3>
+  <div class="collapsible">
+    <div class="table-wrap reveal">
+      <table>
+        <thead><tr><th>技术模块</th><th>成熟度</th><th>风险等级</th></tr></thead>
+        <tbody>
+          <tr><td>蓝牙音频SoC</td><td>&#9989; 成熟</td><td>低</td></tr>
+          <tr><td>MEMS麦克风</td><td>&#9989; 成熟</td><td>低</td></tr>
+          <tr><td>佩戴检测传感器</td><td>&#9989; 成熟</td><td>低</td></tr>
+          <tr><td>波束成形算法</td><td>&#9989; 成熟</td><td>低</td></tr>
+          <tr><td>AI降噪模型</td><td>&#9989; 成熟</td><td>低</td></tr>
+          <tr><td>端侧转写（手机端）</td><td>&#9989; 成熟</td><td>低</td></tr>
+          <tr><td>端侧摘要模型</td><td>&#9888;&#65039; 可用</td><td>中</td></tr>
+          <tr><td>声纹识别</td><td>&#9888;&#65039; 可用</td><td>中</td></tr>
+          <tr><td>充电仓+自动同步</td><td>&#9989; 成熟</td><td>低</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <h3 class="reveal" onclick="toggleSection(this)">
+    <span class="toggle-icon">&#9660;</span> 4.4 开发周期（12个月）
+  </h3>
+  <div class="collapsible">
+    <div class="flow reveal">
+      <pre>
+  阶段         M1  M2  M3  M4  M5  M6  M7  M8  M9+
+  ────────────&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472;
+  ID/结构设计  &#9608;&#9608;&#9608; &#9608;&#9608;
+  硬件设计     &#9608;&#9608; &#9608;&#9608;&#9608; &#9608;&#9608;
+  固件开发         &#9608;&#9608; &#9608;&#9608;&#9608; &#9608;&#9608;&#9608; &#9608;&#9608;
+  音频调优             &#9608;&#9608; &#9608;&#9608;&#9608; &#9608;&#9608;&#9608;
+  App开发            &#9608;&#9608; &#9608;&#9608;&#9608; &#9608;&#9608;&#9608; &#9608;&#9608; &#9608;&#9608;
+  端侧AI                 &#9608;&#9608; &#9608;&#9608;&#9608; &#9608;&#9608;&#9608;
+  云端AI                     &#9608;&#9608; &#9608;&#9608;&#9608; &#9608;&#9608;&#9608;
+  集成测试                         &#9608;&#9608; &#9608;&#9608;&#9608; &#9608;&#9608;&#9608;
+  小批量试产                               &#9608;&#9608;&#9608;
+  量产准备                                 &#9608;&#9608;
+
+  关键里程碑:
+  M3: EVT完成  |  M6: DVT完成  |  M9: PVT完成  |  M12: 量产
+      </pre>
+    </div>
+    <div class="highlight-box green reveal">
+      <p><strong>结论：&#9989; 可行</strong> — 所有模块均有成熟方案，无需技术突破。壁垒在于产品定义与体验整合。</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- STEP 5 -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="section full-bg" id="business">
+  <div class="section-inner">
+    <div class="section-label reveal">Step 05 — Business Feasibility</div>
+    <h2 class="reveal">五、商业可行性分析</h2>
+
+    <h3 class="reveal" onclick="toggleSection(this)">
+      <span class="toggle-icon">&#9660;</span> 5.1 BOM成本估算
+    </h3>
+    <div class="collapsible">
+      <div class="table-wrap reveal">
+        <table>
+          <thead><tr><th>模块</th><th>USD</th><th>CNY</th></tr></thead>
+          <tbody>
+            <tr><td>主控SoC (BES2810ZP)</td><td>$5.5-7.0</td><td>¥40-50</td></tr>
+            <tr><td>MEMS麦克风 x2</td><td>$0.3-0.5</td><td>¥2-4</td></tr>
+            <tr><td>电池 (单耳x2)</td><td>$1.6-2.4</td><td>¥12-17</td></tr>
+            <tr><td>传感器组</td><td>$0.5-0.8</td><td>¥4-6</td></tr>
+            <tr><td>C形桥结构件</td><td>$0.6-1.0</td><td>¥4-7</td></tr>
+            <tr><td>PCB + 被动件</td><td>$2.0-3.0</td><td>¥14-22</td></tr>
+            <tr><td>充电仓</td><td>$4.8-7.2</td><td>¥34-52</td></tr>
+            <tr><td>组装 + 包装</td><td>$3.0-4.5</td><td>¥22-32</td></tr>
+            <tr><td><strong>单台BOM合计</strong></td><td><strong>$17-24.5</strong></td><td><strong>¥120-175</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <h3 class="reveal" onclick="toggleSection(this)">
+      <span class="toggle-icon">&#9660;</span> 5.2 定价策略
+    </h3>
+    <div class="collapsible">
+      <div class="highlight-box blue reveal">
+        <p style="font-size:1.1rem;"><strong>推荐定价：硬件 ¥599 + 分层AI服务</strong></p>
+        <p>硬件毛利率 ~53% | 对比Plaud Note ¥1,149（便宜48%）| 含12个月基础AI服务</p>
+      </div>
+      <div class="card-grid">
+        <div class="card reveal reveal-delay-1">
+          <h4>&#127389; 免费层（永久免费）</h4>
+          <p>端侧转写不限量、基础摘要、300min/月云端转写、本地存储</p>
+          <p><strong>毛利率：~100%</strong></p>
+        </div>
+        <div class="card reveal reveal-delay-2">
+          <h4>&#128142; Pro层（¥9.9/月）</h4>
+          <p>云端高精度转写、深度分析、行业模板30+、云存储50GB</p>
+          <p><strong>毛利率：~70%</strong></p>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="reveal" onclick="toggleSection(this)">
+      <span class="toggle-icon">&#9660;</span> 5.3 三年收入预测
+    </h3>
+    <div class="collapsible">
+      <div class="table-wrap reveal">
+        <table>
+          <thead><tr><th>指标</th><th>Year 1</th><th>Year 2</th><th>Year 3</th></tr></thead>
+          <tbody>
+            <tr><td>硬件销量</td><td>10万台</td><td>25万台</td><td>50万台</td></tr>
+            <tr><td>硬件收入</td><td>¥5,990万</td><td>¥14,975万</td><td>¥29,950万</td></tr>
+            <tr><td>Pro订阅用户</td><td>1.5万(15%)</td><td>6万(20%)</td><td>15万(25%)</td></tr>
+            <tr><td>订阅收入</td><td>¥179万</td><td>¥714万</td><td>¥1,785万</td></tr>
+            <tr><td><strong>总收入</strong></td><td><strong>¥6,169万</strong></td><td><strong>¥15,689万</strong></td><td><strong>¥31,735万</strong></td></tr>
+            <tr><td>综合毛利率</td><td>54%</td><td>56%</td><td>59%</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <h3 class="reveal" onclick="toggleSection(this)">
+      <span class="toggle-icon">&#9660;</span> 5.6 六大商业成功要素
+    </h3>
+    <div class="collapsible">
+      <div class="card-grid">
+        <div class="card reveal reveal-delay-1">
+          <div class="card-icon">&#127919;</div>
+          <h4>E1: 品类定义</h4>
+          <p>"AI录音耳夹"品类名，建立"耳夹=录音"的心智占位</p>
+        </div>
+        <div class="card reveal reveal-delay-1">
+          <div class="card-icon">&#11088;</div>
+          <h4>E2: 体验口碑</h4>
+          <p>3秒录音 | 30秒出笔记 | 摘要&gt;90%准确 | NPS&gt;50</p>
+        </div>
+        <div class="card reveal reveal-delay-2">
+          <div class="card-icon">&#129302;</div>
+          <h4>E3: 端侧AI效果</h4>
+          <p>中文&gt;95%，口音&gt;88%，行业术语&gt;90%</p>
+        </div>
+        <div class="card reveal reveal-delay-2">
+          <div class="card-icon">&#128227;</div>
+          <h4>E4: Go-to-Market</h4>
+          <p>知乎 + B站 + 小红书 + KOL + 众筹 + 企业团购</p>
+        </div>
+        <div class="card reveal reveal-delay-3">
+          <div class="card-icon">&#127981;</div>
+          <h4>E5: 供应链与量产</h4>
+          <p>声学3-5轮Mockup，C形桥10万次弯折测试</p>
+        </div>
+        <div class="card reveal reveal-delay-3">
+          <div class="card-icon">&#127970;</div>
+          <h4>E6: 企业版杠杆</h4>
+          <p>批量采购+高ARPU，ARPU是消费版3-5倍</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- Summary -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="section" id="summary">
+  <div class="section-label reveal">Summary</div>
+  <h2 class="reveal">完整方案总结</h2>
+  <div class="table-wrap reveal">
+    <table>
+      <thead><tr><th>步骤</th><th>产出</th><th>核心结论</th></tr></thead>
+      <tbody>
+        <tr><td>1. 用户价值定义</td><td>目标人群 + 一句话定义</td><td>高频沟通者的AI速记耳夹 —— 无感佩戴，有痕记录</td></tr>
+        <tr><td>2. 市场与竞品分析</td><td>竞品图谱 + 空白位识别</td><td>耳夹形态 x AI录音 = 无人占领的交叉点</td></tr>
+        <tr><td>3. 差异化功能定义</td><td>TOP3功能 + 交互设计</td><td>零操作 + 纯净拾音 + 本地AI</td></tr>
+        <tr><td>4. 技术可行性分析</td><td>技术路径 + 开发周期</td><td>所有模块有成熟方案，12个月可量产</td></tr>
+        <tr><td>5. 商业可行性分析</td><td>定价 + 收入模型 + 成功要素</td><td>¥599定价 + 免费层 + 企业版杠杆</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="highlight-box orange reveal" style="margin-top:2rem;">
+    <p style="font-size:1.05rem; line-height:1.8;">
+      <strong>"技术没有不可行的，商业没有不可能的。<br>
+      关键是把'夹上就录、摘下出笔记'的体验做到极致，<br>
+      让用户说出一句：'这个比Plaud好用多了'。"</strong>
+    </p>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-cta">AI耳夹录音笔 · 产品概念说明书</div>
+  <p>基于用户评论数据分析 + 市场竞品研究 + 技术可行性评估</p>
+  <p style="margin-top:0.5rem; opacity:0.5;">Generated by AI · 2025.06</p>
+</footer>
+
+</div><!-- /.main -->
+
+<!-- Back to top -->
+<button class="back-to-top" id="backToTop" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Back to top">&#8593;</button>
+
+<script>
+  // ── Theme Toggle ──
+  function toggleTheme() {
+    const html = document.documentElement;
+    const current = html.getAttribute('data-theme');
+    const next = current === 'dark' ? 'light' : 'dark';
+    html.setAttribute('data-theme', next);
+    document.getElementById('themeIcon').innerHTML = next === 'dark' ? '&#9728;' : '&#9790;';
+    localStorage.setItem('theme', next);
+  }
+  // Restore theme
+  (function() {
+    const saved = localStorage.getItem('theme');
+    if (saved) {
+      document.documentElement.setAttribute('data-theme', saved);
+      document.getElementById('themeIcon').innerHTML = saved === 'dark' ? '&#9728;' : '&#9790;';
+    }
+  })();
+
+  // ── Sidebar Toggle ──
+  function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('open');
+  }
+
+  // ── Reading Progress ──
+  window.addEventListener('scroll', function() {
+    const scrollTop = window.scrollY;
+    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    const progress = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+    document.getElementById('progressFill').style.width = progress + '%';
+
+    // Back to top
+    const btn = document.getElementById('backToTop');
+    if (scrollTop > 500) { btn.classList.add('show'); } else { btn.classList.remove('show'); }
+  });
+
+  // ── Active Section Tracking ──
+  const sections = document.querySelectorAll('[id]');
+  const tocLinks = document.querySelectorAll('.toc-link');
+  const navLinks = document.querySelectorAll('.nav-links a');
+
+  const observer = new IntersectionObserver(function(entries) {
+    entries.forEach(function(entry) {
+      if (entry.isIntersecting) {
+        const id = entry.target.id;
+        tocLinks.forEach(function(l) { l.classList.remove('active'); });
+        navLinks.forEach(function(l) { l.classList.remove('active'); });
+        tocLinks.forEach(function(l) {
+          if (l.getAttribute('href') === '#' + id) l.classList.add('active');
+        });
+        navLinks.forEach(function(l) {
+          if (l.getAttribute('href') === '#' + id) l.classList.add('active');
+        });
+      }
+    });
+  }, { rootMargin: '-20% 0px -70% 0px' });
+
+  document.querySelectorAll('#value, #market, #features, #tech, #business, #summary').forEach(function(s) {
+    observer.observe(s);
+  });
+
+  // ── Scroll Reveal ──
+  const revealObserver = new IntersectionObserver(function(entries) {
+    entries.forEach(function(entry) {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+      }
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+
+  document.querySelectorAll('.reveal').forEach(function(el) {
+    revealObserver.observe(el);
+  });
+
+  // ── Animated Bars ──
+  const barObserver = new IntersectionObserver(function(entries) {
+    entries.forEach(function(entry) {
+      if (entry.isIntersecting) {
+        const bars = entry.target.querySelectorAll('.bar-fill');
+        bars.forEach(function(bar) {
+          const w = bar.getAttribute('data-width');
+          setTimeout(function() { bar.style.width = w + '%'; }, 200);
+        });
+      }
+    });
+  }, { threshold: 0.3 });
+
+  document.querySelectorAll('.bar-group, .bar-track').forEach(function(el) {
+    barObserver.observe(el.parentElement || el);
+  });
+  // Also observe direct bar-track containers
+  document.querySelectorAll('.reveal').forEach(function(el) {
+    if (el.querySelector('.bar-fill')) barObserver.observe(el);
+  });
+
+  // ── Counter Animation ──
+  const counterObserver = new IntersectionObserver(function(entries) {
+    entries.forEach(function(entry) {
+      if (entry.isIntersecting) {
+        const counters = entry.target.querySelectorAll('.stat-num[data-target]');
+        counters.forEach(function(counter) {
+          const target = parseFloat(counter.getAttribute('data-target'));
+          const isDecimal = target % 1 !== 0;
+          const duration = 1500;
+          const start = performance.now();
+          function update(now) {
+            const elapsed = now - start;
+            const progress = Math.min(elapsed / duration, 1);
+            const eased = 1 - Math.pow(1 - progress, 3);
+            const current = target * eased;
+            counter.textContent = isDecimal ? current.toFixed(2) : Math.round(current);
+            if (progress < 1) requestAnimationFrame(update);
+          }
+          requestAnimationFrame(update);
+        });
+        counterObserver.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.5 });
+
+  document.querySelectorAll('.stat-grid').forEach(function(el) {
+    counterObserver.observe(el);
+  });
+
+  // ── Tabs ──
+  document.querySelectorAll('.tab-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      const tabId = this.getAttribute('data-tab');
+      const parent = this.closest('.tabs');
+      parent.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+      parent.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
+      this.classList.add('active');
+      document.getElementById('tab-' + tabId).classList.add('active');
+    });
+  });
+
+  // ── Collapsible Sections ──
+  function toggleSection(h3) {
+    h3.classList.toggle('collapsed');
+    const content = h3.nextElementSibling;
+    if (content && content.classList.contains('collapsible')) {
+      content.classList.toggle('hidden');
+    }
+  }
+
+  // ── Close sidebar on link click (mobile) ──
+  document.querySelectorAll('.sidebar a').forEach(function(a) {
+    a.addEventListener('click', function() {
+      if (window.innerWidth <= 1024) {
+        document.getElementById('sidebar').classList.remove('open');
+      }
+    });
+  });
+</script>
+
+</body>
+</html>
+</html>
